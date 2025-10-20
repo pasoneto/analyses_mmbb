@@ -1,0 +1,24 @@
+,studyID,userID,performed_batteries
+527,m12,101,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+528,m12,105,['movement']
+529,m12,106,"['emotion', 'kysely']"
+530,m12,108,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+531,m12,110,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+532,m12,112,"['emotion', 'kysely', 'perception', 'rhythm']"
+533,m12,113,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+534,m12,114,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+535,m12,125,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+536,m12,128,"['emotion', 'kysely', 'perception', 'rhythm']"
+537,m12,135,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+538,m12,140,"['emotion', 'kysely', 'perception', 'rhythm']"
+539,m12,141,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+540,m12,142,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+541,m12,144,"['emotion', 'kysely']"
+542,m12,148,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+543,m12,149,"['emotion', 'kysely', 'rhythm']"
+544,m12,185,['movement']
+545,m12,192,"['emotion', 'kysely']"
+546,m12,232,"['movement', 'perception', 'rhythm']"
+547,m12,m12_100,"['kysely', 'emotion', 'movement', 'perception', 'rhythm']"
+548,m12,m12_232,"['emotion', 'kysely']"
+549,m12,m12_235,['movement']

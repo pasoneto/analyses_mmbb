@@ -1,0 +1,9 @@
+{
+ "tap": "/Users/pdealcan/Documents/data/processed/final_features/tap.csv",
+ "bat": "/Users/pdealcan/Documents/data/processed/final_features/bat.csv",
+ "emotion_2": "/Users/pdealcan/Documents/data/processed/final_features/emotion2.csv",
+ "emotion_adaptive": "/Users/pdealcan/Documents/data/processed/final_features/emotion_adaptive.csv",
+ "shared": "/Users/pdealcan/Documents/data/processed/final_features/shared.csv",
+ "movement": "/Users/pdealcan/Documents/data/processed/final_features/movement.csv",
+ "mbema": "/Users/pdealcan/Documents/data/processed/final_features/mbema.csv"
+}
