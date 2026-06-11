@@ -146,7 +146,9 @@ df = pd.merge(df, demographics, on=["userID", "studyID", "startDateJATOS"], how=
 # rows, so a per-item count exceeds the unique-userID count. Keep the latest
 # session only. Longitudinal waves are different studyIDs, so they are preserved.
 df = df.reset_index(drop=True)
-df["_sd"] = pd.to_numeric(df["startDateJATOS"], errors="coerce")
+# Missing dates -> -1 so a participant with a single undated session is kept
+# (NaN == NaN is False, which would otherwise drop every undated row).
+df["_sd"] = pd.to_numeric(df["startDateJATOS"], errors="coerce").fillna(-1)
 df = df[df["_sd"] == df.groupby(["userID", "studyID"])["_sd"].transform("max")].drop(columns="_sd")
 
 df.to_csv("/Users/pdealcan/Documents/data/processed/final_features/shared.csv")
