@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Singing Expert Ratings</title>
+<!-- served by JATOS when the page runs as a JATOS study; offline it just fails to load -->
+<script src="jatos.js" onerror="window.__noJatos = true"></script>
+<script src="task.js"></script>
+<style>
+:root {
+  --bg: #f6f5f2; --surface: #fff; --surface-2: #efede8; --ink: #1c1c1e; --ink-2: #56555b; --ink-3: #8b8a91;
+  --line: #e0ddd6; --accent: #d9560a; --accent-ink: #fff; --ok: #2f8a57; --warn: #b5541c; --sel: #1c1c1e; --sel-ink: #fff;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141416; --surface: #1d1d20; --surface-2: #28282c; --ink: #f1f0ee; --ink-2: #b8b7bc; --ink-3: #85848b;
+    --line: #34343a; --accent: #ff8a3d; --accent-ink: #1a0d04; --ok: #4cbb7c; --warn: #ef8a52; --sel: #f1f0ee; --sel-ink: #141416;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141416; --surface: #1d1d20; --surface-2: #28282c; --ink: #f1f0ee; --ink-2: #b8b7bc; --ink-3: #85848b;
+  --line: #34343a; --accent: #ff8a3d; --accent-ink: #1a0d04; --ok: #4cbb7c; --warn: #ef8a52; --sel: #f1f0ee; --sel-ink: #141416;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+button, input, textarea { font: inherit; color: inherit; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 18px 16px 110px; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+header h1 { font-size: 18px; margin: 0; }
+header .who { font-size: 13px; color: var(--ink-2); }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: var(--surface); padding: 7px 13px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+.btn:hover { border-color: var(--ink-3); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: default; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; }
+.stack > * + * { margin-top: 14px; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 14px; align-items: start; }
+@media (max-width: 800px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); }
+h2 { margin: 2px 0 0; font-size: 20px; }
+h3 { margin: 0 0 10px; font-size: 14px; }
+.muted { color: var(--ink-2); } .small { font-size: 13px; }
+.progress { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; margin: 6px 0 14px; }
+.progress span { display: block; height: 100%; background: var(--ok); }
+
+.instr { font-size: 14px; color: var(--ink-2); }
+.instr .part { border-left: 3px solid var(--accent); padding: 1px 0 1px 12px; margin-bottom: 10px; }
+.instr .part:last-of-type { border-left-color: var(--line); background: var(--surface-2); border-radius: 0 10px 10px 0; padding: 8px 12px; }
+.instr b { color: var(--ink); }
+details.trans { margin-top: 8px; font-size: 13px; }
+details.trans summary { cursor: pointer; color: var(--ink-3); }
+
+.player { border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.player + .player { margin-top: 10px; }
+.player .lbl { font-size: 13px; font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; gap: 8px; }
+.player .lbl small { font-weight: 400; color: var(--ink-3); }
+audio { width: 100%; height: 36px; }
+.heard { margin-top: 10px; }
+
+.scale { padding: 12px 0; border-top: 1px solid var(--line); }
+.scale:first-of-type { border-top: 0; padding-top: 0; }
+.scale .name { font-weight: 600; font-size: 14px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.scale .help { font-size: 12px; color: var(--ink-3); margin: 2px 0 8px; }
+.opts { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+.opts button { border: 1px solid var(--line); background: var(--surface); border-radius: 9px; padding: 8px 0; cursor: pointer; font-weight: 600; font-variant-numeric: tabular-nums; }
+.opts button:hover { border-color: var(--ink-3); }
+.opts button[aria-pressed="true"] { background: var(--sel); color: var(--sel-ink); border-color: var(--sel); }
+.anchors { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-3); margin-top: 4px; }
+.scale.missing .name::after { content: "required"; font-size: 11px; font-weight: 500; color: var(--warn); }
+.scales.off { opacity: .4; pointer-events: none; }
+.flag { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin-top: 12px; cursor: pointer; }
+.flag input { margin-top: 3px; }
+textarea { width: 100%; min-height: 60px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface); resize: vertical; margin-top: 10px; }
+
+.itemgrid { display: flex; flex-wrap: wrap; gap: 4px; }
+.itemgrid button { width: 26px; height: 22px; border-radius: 5px; border: 1px solid var(--line); background: var(--surface); font-size: 10px; cursor: pointer; padding: 0; color: var(--ink-3); }
+.itemgrid button.done { background: var(--ok); border-color: var(--ok); color: #fff; }
+.itemgrid button.flagged { background: var(--warn); border-color: var(--warn); color: #fff; }
+.itemgrid button[aria-current="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+
+label.field { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+input.text { width: 100%; max-width: 320px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; background: var(--surface); }
+ol.rules li, ul.rules li { margin-bottom: 6px; }
+kbd { font: 12px ui-monospace, Menlo, monospace; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+nav.pager { position: fixed; left: 0; right: 0; bottom: 0; background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(8px); border-top: 1px solid var(--line); }
+nav.pager .in { max-width: 980px; margin: 0 auto; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+nav.pager .pos { font-size: 13px; color: var(--ink-2); text-align: center; flex: 1; }
+.saved { font-size: 12px; color: var(--ok); }
+.err { color: var(--warn); font-size: 13px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1 id="title"></h1><div class="who" id="who"></div></div>
+    <div class="tools" id="tools" hidden>
+      <button class="btn" id="gridBtn">All items</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+<nav class="pager" id="pager" hidden><div class="in">
+  <button class="btn" id="prev">← Previous</button>
+  <div class="pos"><span id="pos"></span> <span class="saved" id="saved"></span></div>
+  <button class="btn primary" id="next">Next →</button>
+</div></nav>
+
+<script>
+// task.js holds only TASK_ENC: the encrypted item list, the KDF salt and the item count.
+const ENC = window.TASK_ENC;
+let TASK = null, byCode = {};
+const BLOCK = { singletone: "Single tones", toneseq: "Short melodies", famsong_memory: "Familiar song, from memory",
+  famsong_along: "Familiar song, sing-along", novsong: "New song (heard 3×, sing along)" };
+const KIND = { tone: "sing back", tonerep: "sing along (2nd presentation)", toneseq: "sing back",
+  toneseqrep: "sing along (2nd presentation)", famsong_memory: "", famsong_along: "", novsong: "" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// ------------------------------------------------------------------ storage
+// localStorage keeps progress for a reload in the same browser; JATOS holds the record.
+let rater = null, state = null, idx = 0, view = "start", enteredAt = 0;
+const skey = (r) => `singrate:${ENC.id}:${r}`;
+function load(r) { try { return JSON.parse(localStorage.getItem(skey(r)) || "null"); } catch (e) { return null; } }
+function save() {
+  if (!rater) return;
+  state.updated = new Date().toISOString(); state.nDone = nDone();
+  try { localStorage.setItem(skey(rater), JSON.stringify(state)); flash("saved"); }
+  catch (e) { flash("not saved in browser — download a backup"); }
+  toJatos();
+}
+// Under JATOS, the ratings are also submitted as the result data on every save.
+// submitResultData overwrites, so the server always holds the latest state.
+// typeof, not window.jatos: JATOS 3.9 declares jatos without making it a window property
+const IN_JATOS = typeof jatos !== "undefined" && !window.__noJatos;
+let jatosT = null;
+function toJatos(now = false) {
+  if (!IN_JATOS || !rater) return Promise.resolve();
+  clearTimeout(jatosT);
+  const send = () => jatos.submitResultData({ task: ENC.id, rater, updated: state.updated,
+    n_done: nDone(), n_items: TASK.items.length, order: state.order, responses: state.responses });
+  if (now) return send();
+  jatosT = setTimeout(() => send().catch(() => flash("NOT saved to server")), 1000);
+  return Promise.resolve();
+}
+let flashT;
+function flash(msg) { const el = $("#saved"); el.textContent = "· " + msg; clearTimeout(flashT); flashT = setTimeout(() => el.textContent = "", 1500); }
+
+// per-rater item order: seeded shuffle so each rater gets a different, reproducible order
+function hash(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
+function orderFor(r) {
+  const codes = TASK.items.map((it) => it.code);
+  if (!TASK.shuffle) return codes;
+  let x = hash(r + TASK.id) || 1;
+  const rand = () => ((x = Math.imul(x ^ (x >>> 15), 2246822507) ^ Math.imul(x ^ (x >>> 13), 3266489909)) >>> 0) / 4294967296;
+  for (let i = codes.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [codes[i], codes[j]] = [codes[j], codes[i]]; }
+  return codes;
+}
+
+// -------------------------------------------------------------------- crypto
+// AES-256-GCM, key from PBKDF2-SHA256. Blobs are iv(12) || ciphertext+tag, with
+// the blob's name as associated data (see Sealer in make_rating_task.py).
+// Decrypted audio exists only as in-memory Blob URLs, revoked once not needed.
+let KEY = null;
+const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function unlock(pass) {
+  if (!window.crypto?.subtle) throw new Error("This browser cannot decrypt the task. Please use a current Chrome, Edge, Firefox or Safari.");
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: ENC.kdf.hash, salt: b64(ENC.kdf.salt), iterations: ENC.kdf.iter },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  let task;
+  try { task = JSON.parse(new TextDecoder().decode(await openBlob(ENC.payload, "task", key))); }
+  catch (e) { throw new Error("Wrong passphrase."); }
+  KEY = key; TASK = task;
+  byCode = Object.fromEntries(TASK.items.map((it) => [it.code, it]));
+}
+async function openBlob(blob, name, key = KEY) {
+  const u = b64(blob);
+  return new Uint8Array(await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: u.slice(0, 12), additionalData: new TextEncoder().encode(name) }, key, u.slice(12)));
+}
+const audioURL = new Map(), pending = new Map();
+function loadScript(name) {
+  return new Promise((res, rej) => {
+    if (window.__ENC && window.__ENC[name]) return res();
+    const s = document.createElement("script");
+    s.src = `audio/${name}.js`;
+    s.onload = () => { s.remove(); res(); };
+    s.onerror = () => { s.remove(); rej(new Error(`audio/${name}.js is missing`)); };
+    document.head.appendChild(s);
+  });
+}
+function audioFor(name) {
+  if (audioURL.has(name)) return Promise.resolve(audioURL.get(name));
+  if (!pending.has(name)) pending.set(name, (async () => {
+    try {
+      await loadScript(name);
+      const bytes = await openBlob(window.__ENC[name], name);
+      delete window.__ENC[name];
+      const url = URL.createObjectURL(new Blob([bytes], { type: "audio/mpeg" }));
+      audioURL.set(name, url);
+      return url;
+    } finally { pending.delete(name); }
+  })());
+  return pending.get(name);
+}
+function keepAudio(names) {
+  for (const [n, u] of audioURL) if (!names.has(n)) { URL.revokeObjectURL(u); audioURL.delete(n); }
+}
+const cur = () => byCode[state.order[idx]];
+const resp = (code) => (state.responses[code] ||= { ratings: {}, unusable: false, comment: "", plays: { rec: 0, stim: 0, heard: 0 }, seconds: 0 });
+function complete(it) {
+  const r = state.responses[it.code];
+  return !!r && (r.unusable || it.scales.every((s) => r.ratings[s] != null));
+}
+const nDone = () => TASK.items.filter(complete).length;
+
+// ------------------------------------------------------------------- screens
+function renderStart() {
+  view = "start";
+  $("#tools").hidden = true; $("#pager").hidden = true;
+  $("#main").innerHTML = `<section class="card stack">
+    <div class="eyebrow">Expert rating task</div>
+    <h2>Rating sung performances</h2>
+    <p class="muted">You will hear <b>${ENC.n}</b> recordings of people doing the MMBB singing task. For each one you will see the instructions the participant was given. Play the stimulus they heard and their recording, then rate the singing.</p>
+    <ul class="rules small muted">
+      <li>Use headphones in a quiet room, and keep the volume the same throughout.</li>
+      <li>Rate each item on its own: 1 is the worst and 7 the best you would expect from these tasks. Use the whole scale.</li>
+      <li><b>Key doesn't count</b> for melodies and songs. Judge whether the melody is right relative to itself, not whether it starts on the same note. For <b>single tones</b>, judge the match to the heard tone.</li>
+      <li>Some recordings start with the stimulus coming through the participant's speaker. Rate only the participant's voice.</li>
+      <li>If a recording has no usable singing (silence, noise, talking), tick <i>Recording unusable</i> and move on.</li>
+      <li>You can listen as often as you like and go back to change a rating. Your ratings are saved to the research server as you go. <b>At the end, press <i>Submit and finish</i>.</b> If you stop halfway, reopen the same link in the same browser to continue.</li>
+      <li><b>These recordings are confidential research data.</b> Don't record, copy or forward them.</li>
+      <li>Shortcuts: <kbd>1</kbd>–<kbd>7</kbd> rate the next unrated scale, <kbd>R</kbd> plays the recording, <kbd>S</kbd> the stimulus, <kbd>→</kbd> next.</li>
+    </ul>
+    <label class="field" for="rid">Your rater ID (initials or code)</label>
+    <input class="text" id="rid" autocomplete="off" placeholder="e.g. JK">
+    <label class="field" for="pass">Passphrase (sent to you separately)</label>
+    <input class="text" id="pass" type="password" autocomplete="off" spellcheck="false">
+    <div class="err" id="rerr"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn primary" id="startBtn">Start</button>
+    </div>
+  </section>`;
+  const rid = $("#rid");
+  rid.oninput = () => {
+    const prev = load(rid.value.trim());
+    $("#startBtn").textContent = prev ? `Resume (${prev.nDone ?? 0} of ${ENC.n} done)` : "Start";
+  };
+  const tryUnlock = async () => {
+    const btn = $("#startBtn"), label = btn.textContent;
+    btn.disabled = true; btn.textContent = "Unlocking…"; $("#rerr").textContent = "";
+    try { if (!KEY) await unlock($("#pass").value); return true; }
+    catch (err) { $("#rerr").textContent = err.message; return false; }
+    finally { btn.disabled = false; btn.textContent = label; }
+  };
+  $("#startBtn").onclick = async () => {
+    const r = rid.value.trim();
+    if (!/^[\w.-]{1,40}$/.test(r)) { $("#rerr").textContent = "Please enter an ID (letters, numbers, - _ . only)."; return; }
+    if (await tryUnlock()) begin(r, load(r));
+  };
+  rid.onkeydown = $("#pass").onkeydown = (e) => { if (e.key === "Enter") $("#startBtn").click(); };
+  rid.focus();
+}
+function begin(r, prev) {
+  rater = r;
+  state = prev || { order: orderFor(r), responses: {}, started: new Date().toISOString() };
+  // items added to the task after this rater started go at the end
+  for (const it of TASK.items) if (!state.order.includes(it.code)) state.order.push(it.code);
+  state.order = state.order.filter((c) => byCode[c]);
+  idx = Math.max(0, state.order.findIndex((c) => !complete(byCode[c])));
+  if (idx < 0 || nDone() === TASK.items.length) idx = 0;
+  save();
+  $("#who").textContent = `Rater ${rater}`;
+  $("#tools").hidden = false; $("#pager").hidden = false;
+  nDone() === TASK.items.length ? renderEnd() : renderItem();
+}
+
+function instrBlock(it) {
+  const own = it.instructions[it.lang], en = it.instructions.eng;
+  const parts = (arr) => arr.map((h) => `<div class="part">${h}</div>`).join("");
+  return `<section class="card instr">
+    <h3>What the participant was told</h3>
+    ${parts(own)}
+    ${it.lang !== "eng" ? `<details class="trans"><summary>English translation</summary><div style="margin-top:8px">${parts(en)}</div></details>` : ""}
+  </section>`;
+}
+
+let heardTimer = [];
+function stopHeard() { heardTimer.forEach(clearTimeout); heardTimer = []; }
+function renderItem() {
+  view = "item"; stopHeard();
+  const it = cur(), r = resp(it.code);
+  enteredAt = performance.now();
+  const memory = it.kind === "famsong_memory";
+  const stimLabel = memory ? "Reference melody" : "Stimulus";
+  const along = ["tonerep", "toneseqrep", "famsong_along", "novsong"].includes(it.kind);
+  const stimNote = memory ? "not played to the participant; they sang from memory"
+    : it.kind === "novsong" ? "played 3× during the recording; they sang along"
+    : along ? (it.heard.length > 1 ? "played twice; they sang along with the 2nd" : "played during the recording; they sang along")
+    : "played once, then they sang it back";
+  $("#main").innerHTML = `<div class="stack">
+    <div>
+      <div class="eyebrow">${esc(BLOCK[it.block])}${KIND[it.kind] ? " · " + esc(KIND[it.kind]) : ""}</div>
+      <h2>Item ${idx + 1} <span class="muted small">of ${TASK.items.length} · code ${esc(it.code)}</span></h2>
+      <div class="progress"><span style="width:${(100 * nDone() / TASK.items.length).toFixed(1)}%"></span></div>
+    </div>
+    <div class="grid">
+      <div class="stack">
+        ${instrBlock(it)}
+      </div>
+      <div class="stack">
+        <section class="card">
+          ${it.stim ? `<div class="player"><div class="lbl">${stimLabel} <small>${esc(stimNote)}</small></div><audio id="aStim" controls preload="auto"></audio></div>` : ""}
+          <div class="player"><div class="lbl">Participant's recording <small id="recDur"></small></div><audio id="aRec" controls preload="auto"></audio>
+            ${it.stim && !memory ? `<button class="btn heard" id="heardBtn">▶ Play recording with the stimulus, as it was timed</button>` : ""}
+          </div>
+        </section>
+        <section class="card">
+          <h3>Your rating</h3>
+          <div class="scales ${r.unusable ? "off" : ""}" id="scales">
+            ${it.scales.map((s) => scaleHTML(s, r.ratings[s])).join("")}
+          </div>
+          <label class="flag"><input type="checkbox" id="unusable" ${r.unusable ? "checked" : ""}>
+            <span><b>Recording unusable</b>: no singing to rate (silence, noise, talking, recording cut off)</span></label>
+          <textarea id="comment" placeholder="Comment (optional)">${esc(r.comment)}</textarea>
+        </section>
+      </div>
+    </div>
+  </div>`;
+  const aRec = $("#aRec"), aStim = $("#aStim");
+  // decrypt this item's audio; prefetch the next item's; drop everything else
+  const nextIt = byCode[state.order[idx + 1]];
+  const want = new Set([it.rec, it.stim, nextIt?.rec, nextIt?.stim].filter(Boolean));
+  keepAudio(want);
+  const fill = (el, name) => name && audioFor(name).then((u) => { if (cur() === it && el.isConnected) el.src = u; })
+    .catch((err) => { $("#recDur").textContent = "could not load audio: " + err.message; });
+  fill(aRec, it.rec); if (aStim) fill(aStim, it.stim);
+  if (nextIt) setTimeout(() => { audioFor(nextIt.rec).catch(() => {}); if (nextIt.stim) audioFor(nextIt.stim).catch(() => {}); }, 300);
+  aRec.onloadedmetadata = () => { $("#recDur").textContent = aRec.duration.toFixed(1) + " s"; };
+  aRec.onplay = () => { if (aStim && !heardTimer.length) aStim.pause(); r.plays.rec++; save(); };
+  if (aStim) aStim.onplay = () => { if (!heardTimer.length) { aRec.pause(); r.plays.stim++; save(); } };
+  const hb = $("#heardBtn");
+  if (hb) hb.onclick = () => {
+    stopHeard(); aStim.pause(); aRec.pause(); aRec.currentTime = 0; aStim.currentTime = 0;
+    r.plays.heard++; save();
+    aRec.play();
+    // schedule each stimulus presentation at its offset in the recording
+    it.heard.forEach((at, k) => heardTimer.push(setTimeout(() => { aStim.currentTime = 0; aStim.play(); }, at * 1000 + 1)));
+    heardTimer.push(setTimeout(stopHeard, (Math.max(...it.heard) + 70) * 1000));
+    aRec.onpause = () => { stopHeard(); aStim.pause(); aRec.onpause = null; };
+  };
+  document.querySelectorAll(".opts button").forEach((b) => b.onclick = () => setRating(b.dataset.s, +b.dataset.v));
+  $("#unusable").onchange = (e) => { r.unusable = e.target.checked; r.at = new Date().toISOString(); $("#scales").classList.toggle("off", r.unusable); save(); updatePager(); };
+  $("#comment").oninput = (e) => { r.comment = e.target.value; save(); };
+  updatePager();
+}
+function scaleHTML(s, val) {
+  const S = TASK.scales[s];
+  return `<div class="scale" data-scale="${s}">
+    <div class="name">${esc(S.label)}</div>
+    <div class="help">${esc(S.help)}</div>
+    <div class="opts" role="radiogroup" aria-label="${esc(S.label)}">${[1, 2, 3, 4, 5, 6, 7].map((v) =>
+      `<button role="radio" data-s="${s}" data-v="${v}" aria-pressed="${val === v}" aria-checked="${val === v}">${v}</button>`).join("")}</div>
+    <div class="anchors"><span>1 · ${esc(S.lo)}</span><span>${esc(S.hi)} · 7</span></div>
+  </div>`;
+}
+function setRating(s, v) {
+  const it = cur(), r = resp(it.code);
+  r.ratings[s] = v; r.at = new Date().toISOString();
+  document.querySelectorAll(`.opts button[data-s="${s}"]`).forEach((b) => {
+    const on = +b.dataset.v === v; b.setAttribute("aria-pressed", on); b.setAttribute("aria-checked", on); });
+  document.querySelector(`.scale[data-scale="${s}"]`).classList.remove("missing");
+  save(); updatePager();
+}
+function leaveItem() {
+  if (view !== "item") return;
+  const r = resp(cur().code);
+  r.seconds = Math.round((r.seconds || 0) + (performance.now() - enteredAt) / 1000);
+  document.querySelectorAll("audio").forEach((a) => a.pause()); stopHeard();
+  save();
+}
+function updatePager() {
+  $("#prev").disabled = view === "item" ? idx === 0 : false;
+  $("#pos").textContent = view === "item" ? `${nDone()} of ${TASK.items.length} rated` : view === "grid" ? "All items" : "Finished";
+  $("#next").textContent = view === "item" && idx === state.order.length - 1 ? "Finish →" : "Next →";
+  $("#next").hidden = view !== "item";
+}
+function next() {
+  const it = cur();
+  if (!complete(it)) {
+    it.scales.forEach((s) => { if (resp(it.code).ratings[s] == null) document.querySelector(`.scale[data-scale="${s}"]`).classList.add("missing"); });
+    return;
+  }
+  leaveItem();
+  if (idx < state.order.length - 1) { idx++; renderItem(); window.scrollTo({ top: 0 }); }
+  else renderEnd();
+}
+function prev() {
+  if (view === "item") { leaveItem(); if (idx > 0) { idx--; renderItem(); window.scrollTo({ top: 0 }); } }
+  else renderItem();
+}
+
+function renderGrid() {
+  leaveItem(); view = "grid";
+  $("#main").innerHTML = `<section class="card stack">
+    <h2>All items</h2>
+    <p class="muted small">Green: rated. Orange: marked unusable. Click any item to go to it.</p>
+    <div class="itemgrid">${state.order.map((c, i) => {
+      const r = state.responses[c], it = byCode[c];
+      const cls = r && r.unusable ? "flagged" : complete(it) ? "done" : "";
+      return `<button class="${cls}" data-i="${i}" ${i === idx ? 'aria-current="true"' : ""} title="Item ${i + 1}">${i + 1}</button>`;
+    }).join("")}</div>
+  </section>`;
+  document.querySelectorAll(".itemgrid button").forEach((b) => b.onclick = () => { idx = +b.dataset.i; renderItem(); });
+  updatePager(); $("#prev").textContent = "← Back to item";
+}
+function renderEnd() {
+  leaveItem(); view = "end";
+  const done = nDone(), all = TASK.items.length;
+  $("#main").innerHTML = `<section class="card stack">
+    <div class="eyebrow">${done === all ? "Finished" : "Not finished yet"}</div>
+    <h2>${done === all ? "Thank you!" : `${all - done} items still need a rating`}</h2>
+    <p class="muted">${done === all
+      ? "Your ratings have been saved to the research server. Press <b>Submit and finish</b> to complete the task."
+      : "What you have rated so far is saved on the research server. Go back to the remaining items (<b>All items</b> shows which)."}</p>
+    ${done === all ? `<div><button class="btn primary" id="fin">Submit and finish</button></div>` : ""}
+  </section>`;
+  if ($("#fin")) $("#fin").onclick = () => toJatos(true)
+    .then(() => jatos.endStudy(true, "Ratings submitted"))
+    .catch(() => alert("Could not reach the server. Nothing is lost; please try again."));
+  updatePager(); $("#prev").textContent = "← Back to items";
+}
+
+// ---------------------------------------------------------------------- wire
+$("#title").textContent = ENC ? ENC.title : "Singing ratings";
+$("#prev").onclick = prev; $("#next").onclick = next;
+$("#gridBtn").onclick = renderGrid;
+document.addEventListener("keydown", (e) => {
+  if (view !== "item" || e.target.closest?.("input, textarea, audio") || e.metaKey || e.ctrlKey || e.altKey) return;
+  const it = cur(), r = resp(it.code);
+  if (/^[1-7]$/.test(e.key) && !r.unusable) {
+    const s = it.scales.find((k) => r.ratings[k] == null) ?? it.scales[it.scales.length - 1];
+    setRating(s, +e.key);
+  } else if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); next(); }
+  else if (e.key === "ArrowLeft") prev();
+  else if (e.key.toLowerCase() === "r") { const a = $("#aRec"); a.paused ? (a.currentTime = 0, a.play()) : a.pause(); }
+  else if (e.key.toLowerCase() === "s") { const a = $("#aStim"); if (a) a.paused ? (a.currentTime = 0, a.play()) : a.pause(); }
+});
+window.addEventListener("beforeunload", () => leaveItem());
+if (!ENC || !ENC.payload) $("#main").innerHTML = `<div class="card">task.js is missing. Open index.html from inside the rating-task folder, after unzipping it.</div>`;
+else if (IN_JATOS) jatos.onLoad(renderStart);
+else $("#main").innerHTML = `<div class="card"><h2>Please use your study link</h2><p class="muted">This rating task saves to the research server, so it only works when opened from the link you were sent.</p></div>`;
+</script>
+</body>
+</html>

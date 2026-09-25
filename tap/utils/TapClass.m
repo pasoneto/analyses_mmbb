@@ -271,9 +271,14 @@ classdef TapClass
             if numel(taps) > 1
               %ibi = TapClass.computeMedianDifferenceInternal(beatTimes); %Original IBI
               [metricLevel, bpmPerformed, confidenceMetric] = TapClass.findMetricLevelInternal(taps, bpmOriginal);
-              ibi = 60/bpmPerformed;
+              % taps are in ms (run.m passes df.rt), so the IBI must be too.
+              % This read 60/bpmPerformed, i.e. seconds, which made taps/ibi 1000x
+              % the intended phase: a full 2*pi cycle spanned 0.5 ms instead of 500 ms,
+              % so any jitter above a fraction of a ms wrapped the phase repeatedly and
+              % the order parameter sat exactly on its random-phase noise floor
+              % (0.886/sqrt(N)). findMetricLevelInternal below already uses 60000.
+              ibi = 60000/bpmPerformed;
               N = length(taps);
-	          %rv=sum(exp(i*2*pi*(taps-beatTimes(1))/ibi))/N;
               rv=sum(exp(i*2*pi*taps/ibi))/N;
               o = abs(rv); %order parameter
               a = angle(rv); %phase shift (in radians)

@@ -1,0 +1,330 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{natbib}
+
+\title{Supplementary Material: Movement Feature Extraction Calculations}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Overview}
+
+This document describes the computational methods used to extract motor synchronization and movement features from accelerometer data. The analysis pipeline processes 3-axis accelerometer data collected during rhythmic stimuli (musical excerpts or metronome sequences) and self-paced (silence) conditions.
+
+\section{Data Preprocessing}
+
+\subsection{Upsampling}
+
+Accelerometer data is resampled to a uniform sampling rate of 100 Hz using linear interpolation, since raw accelerometer data from mobile devices is often irregularly sampled.
+
+\paragraph{Definition:}
+Given raw accelerometer samples at times $t_1, t_2, \ldots, t_n$ with signals $\mathbf{x}_1, \mathbf{x}_2, \ldots, \mathbf{x}_n$ (where each $\mathbf{x}_i \in \mathbb{R}^3$ for the three axes), a uniform time grid is created:
+
+\begin{equation}
+t_{\text{uniform}} = t_1, t_1 + \Delta t, t_1 + 2\Delta t, \ldots, t_n
+\end{equation}
+
+where $\Delta t = 10$ ms (corresponding to 100 Hz). Values are linearly interpolated onto this grid.
+
+\subsection{Tempo-Based Segmentation}
+
+For stimuli containing tempo changes, accelerometer data is segmented into distinct windows based on the timing of tempo transitions. Given accelerometer samples with timestamps $T = \{t_1, t_2, \ldots, t_n\}$ and tempo change points $C = \{c_1, c_2, \ldots, c_m\}$, the data is partitioned into $m + 1$ windows:
+
+\begin{equation}
+W_1 = \{t \in T : t \leq c_1\}
+\end{equation}
+
+\begin{equation}
+W_i = \{t \in T : c_{i-1} < t \leq c_i\} \quad \text{for } i = 2, \ldots, m
+\end{equation}
+
+\begin{equation}
+W_{m+1} = \{t \in T : t > c_m\}
+\end{equation}
+
+\subsection{Principal Component Analysis (PCA)}
+
+To reduce the three-dimensional accelerometer signal to a single representative time series, PCA is applied and the first principal component is extracted.
+
+\paragraph{Definition:}
+Given the accelerometer matrix $\mathbf{A} \in \mathbb{R}^{N \times 3}$ (with columns for x, y, z axes), the covariance matrix is computed:
+
+\begin{equation}
+\mathbf{C} = \frac{1}{N-1} (\mathbf{A} - \bar{\mathbf{A}})^T (\mathbf{A} - \bar{\mathbf{A}})
+\end{equation}
+
+The eigenvectors $\mathbf{v}_1, \mathbf{v}_2, \mathbf{v}_3$ are computed and ordered by decreasing eigenvalue. The first principal component is:
+
+\begin{equation}
+\text{PC}_1 = (\mathbf{A} - \bar{\mathbf{A}}) \cdot \mathbf{v}_1
+\end{equation}
+
+\paragraph{Interpretation:} The first principal component captures the dominant axis of movement variability, providing a scalar representation of the overall movement pattern.
+
+\section{Feature Calculations}
+
+\subsection{Root Mean Square (RMS)}
+
+RMS quantifies the overall magnitude of movement activity.
+
+\paragraph{Definition:}
+Given accelerometer values $(x_1, x_2, \ldots, x_N)$ from the first axis of the upsampled data, the RMS is computed as:
+
+\begin{equation}
+\text{RMS} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} x_i^2}
+\end{equation}
+
+\paragraph{Interpretation:} Higher RMS values indicate greater movement intensity. This metric captures the overall energy of movement regardless of its temporal structure.
+
+\paragraph{Units:} acceleration units (m/s\textsuperscript{2} or g, depending on device calibration)
+
+\subsection{Tempo Estimation (Period Value)}
+
+The performed tempo is estimated by finding the period of maximum autocorrelation in the first principal component.
+
+\paragraph{Definition:}
+Given the first principal component time series $\text{PC}_1 = \{p_1, p_2, \ldots, p_N\}$, the autocorrelation function is computed:
+
+\begin{equation}
+R(\tau) = \sum_{i=1}^{N-\tau} p_i \cdot p_{i+\tau}
+\end{equation}
+
+To exclude unrealistically fast tempos ($>300$ BPM), lags corresponding to periods less than 200 ms are skipped. The first significant peak in the autocorrelation is found:
+
+\begin{equation}
+\tau^* = \underset{\tau > \tau_{\min}}{\arg\max} \, R(\tau)
+\end{equation}
+
+where $\tau_{\min} = \lceil 200 \cdot f_s / 1000 \rceil$ samples (20 samples at 100 Hz).
+
+The estimated tempo is then:
+
+\begin{equation}
+\text{BPM} = \frac{60000}{\tau^* \cdot \Delta t}
+\end{equation}
+
+where $\Delta t = 10$ ms is the sampling interval.
+
+\paragraph{Units:} beats per minute (BPM)
+
+\subsection{Periodicity Strength}
+
+Periodicity strength quantifies how rhythmically regular the movement pattern is.
+
+\paragraph{Definition:}
+Using the autocorrelation function $R(\tau)$ of the first principal component, peaks at non-zero lags are identified. The periodicity strength is the ratio of the maximum non-zero-lag peak to the zero-lag autocorrelation:
+
+\begin{equation}
+\text{Periodicity Strength} = \frac{\max_{\tau > 0} R(\tau)}{R(0)}
+\end{equation}
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item Values close to 1 indicate highly periodic, rhythmic movement
+    \item Values close to 0 indicate aperiodic, irregular movement
+\end{itemize}
+
+\paragraph{Units:} dimensionless ratio, range $[0, 1]$
+
+\subsection{Effective Dimensionality (ED)}
+
+Effective dimensionality measures the complexity of movement by quantifying how many independent dimensions are actively used.
+
+\paragraph{Definition:}
+Given the covariance matrix $\mathbf{C}$ of the 3-axis accelerometer data, eigenvalues $\lambda_1, \lambda_2, \lambda_3$ are computed. The normalized eigenvalues are:
+
+\begin{equation}
+\hat{\lambda}_j = \frac{\lambda_j}{\sum_{k=1}^{3} \lambda_k}
+\end{equation}
+
+The effective dimensionality is computed using the productory formula:
+
+\begin{equation}
+\text{ED} = \prod_{j=1}^{3} \hat{\lambda}_j^{-\hat{\lambda}_j}
+\end{equation}
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item $\text{ED} \approx 1$: Movement is predominantly in one direction (linear)
+    \item $\text{ED} \approx 2$: Movement spans a 2D plane
+    \item $\text{ED} \approx 3$: Movement is distributed across all three spatial dimensions
+\end{itemize}
+
+\paragraph{Units:} dimensionless, range $[1, 3]$
+
+\subsection{Phase Consistency (Synchronization)}
+
+Phase consistency measures how consistently movement phases align with stimulus beat times, adapted for circular/phase-based analysis across multiple metric levels.
+
+\subsubsection{Bandpass Filtering}
+
+The first principal component is bandpass filtered around the stimulus tempo $f_0 = \text{BPM}/60$ Hz with $\pm 20\%$ bandwidth:
+
+\begin{equation}
+f_{\text{low}} = f_0 - 0.2 \cdot f_0, \quad f_{\text{high}} = f_0 + 0.2 \cdot f_0
+\end{equation}
+
+A 2nd-order Butterworth bandpass filter is applied.
+
+\subsubsection{Instantaneous Phase Extraction}
+
+The Hilbert transform is applied to extract the instantaneous phase:
+
+\begin{equation}
+\tilde{z}(t) = \text{PC}_1^{\text{filtered}}(t) + i \cdot \mathcal{H}\{\text{PC}_1^{\text{filtered}}(t)\}
+\end{equation}
+
+\begin{equation}
+\phi(t) = \arg(\tilde{z}(t))
+\end{equation}
+
+\subsubsection{Metric Level Computation}
+
+Phase consistency is computed at three metric levels:
+\begin{itemize}
+    \item \textbf{Half metric:} Beat times downsampled by factor of 2
+    \item \textbf{Original metric:} Beat times as annotated
+    \item \textbf{Double metric:} Beat times interpolated to double frequency
+\end{itemize}
+
+\subsubsection{Phase Consistency Calculation}
+
+For each metric level with beat times $B = \{b_1, b_2, \ldots, b_M\}$, the phases at beat times are extracted: $\phi(b_1), \phi(b_2), \ldots, \phi(b_M)$.
+
+The phase consistency (analogous to the Kuramoto order parameter) is:
+
+\begin{equation}
+\text{Phase Consistency} = \left| \frac{1}{M} \sum_{k=1}^{M} e^{i \cdot \phi(b_k)} \right|
+\end{equation}
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item Values close to 1 indicate consistent phase relationship between movement and beats
+    \item Values close to 0 indicate no consistent phase relationship
+\end{itemize}
+
+\paragraph{Units:} dimensionless, range $[0, 1]$
+
+\paragraph{Note:} Requires at least 10 seconds of data (1000 samples at 100 Hz) for reliable estimation.
+
+\subsection{Proportion of Synchronized Power}
+
+This metric quantifies what proportion of movement energy is concentrated around the beat frequency and its metric subdivisions.
+
+\paragraph{Definition:}
+The power spectrum of the first principal component is computed via FFT:
+
+\begin{equation}
+P(f) = |\text{FFT}(\text{PC}_1)|^2
+\end{equation}
+
+For each metric level (half, original, double tempo), the proportion of power within $\pm 5\%$ of that tempo is computed:
+
+\begin{equation}
+\text{Prop}_{\text{level}} = \frac{\sum_{f \in [f_{\text{level}} \pm 5\%]} P(f)}{\sum_{f} P(f)}
+\end{equation}
+
+\paragraph{Interpretation:} Higher values indicate that more movement energy is concentrated at the beat-related frequency, suggesting better entrainment to the rhythm.
+
+\paragraph{Units:} dimensionless ratio, range $[0, 1]$
+
+\section{Tempo Accuracy}
+
+Tempo accuracy measures how closely the performed movement tempo matches the stimulus tempo.
+
+\paragraph{Definition:}
+Given the performed tempo $\text{BPM}_{\text{performed}}$ and the stimulus tempo $\text{BPM}_{\text{stim}}$, the closest metric level is identified:
+
+\begin{equation}
+\text{BPM}_{\text{matched}} = \underset{x \in \{\frac{\text{BPM}_{\text{stim}}}{2}, \text{BPM}_{\text{stim}}, 2 \cdot \text{BPM}_{\text{stim}}\}}{\arg\min} |x - \text{BPM}_{\text{performed}}|
+\end{equation}
+
+The tempo accuracy is the absolute difference:
+
+\begin{equation}
+\text{Tempo Accuracy} = |\text{BPM}_{\text{performed}} - \text{BPM}_{\text{matched}}|
+\end{equation}
+
+\paragraph{Interpretation:} Lower values indicate better tempo matching. Values are averaged across all non-silence trials for each participant.
+
+\paragraph{Units:} beats per minute (BPM)
+
+\section{Special Handling for Self-Paced Conditions}
+
+For self-paced (silence) conditions where no external stimulus is present:
+
+\begin{itemize}
+    \item \textbf{RMS, Tempo Estimation, Periodicity Strength, and Effective Dimensionality} are computed directly from the movement sequence without segmentation
+    \item \textbf{Phase Consistency and Proportion of Synchronized Power} are not computed (set to NaN)
+    \item \textbf{Metric level identification} is not applicable (set to NaN)
+\end{itemize}
+
+\section{Output Variables}
+
+\subsection{Raw Features (per segment)}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Variable} & \textbf{Description} & \textbf{Units} \\
+\midrule
+\texttt{rms} & Root mean square of movement & acceleration units \\
+\texttt{periodVal} & Estimated performed tempo & BPM \\
+\texttt{strength} & Periodicity strength & dimensionless [0,1] \\
+\texttt{ed} & Effective dimensionality & dimensionless [1,3] \\
+\texttt{phaseConsistency} & Phase consistency (3 metric levels) & dimensionless [0,1] \\
+\texttt{proportion} & Proportion synchronized power (3 metric levels) & dimensionless [0,1] \\
+\bottomrule
+\end{tabular}
+\caption{Raw output variables from movement feature extraction (per segment).}
+\label{tab:raw_output_variables}
+\end{table}
+
+\subsection{Aggregated Features (per participant)}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Variable} & \textbf{Description} & \textbf{Units} \\
+\midrule
+\texttt{tempo\_accuracy} & Mean absolute tempo error & BPM \\
+\texttt{avg\_ed\_freedance} & Mean effective dimensionality (free dance) & dimensionless \\
+\texttt{avg\_rms\_freedance} & Mean RMS (free dance) & acceleration units \\
+\texttt{avg\_phase\_sync} & Mean phase consistency (best metric level) & dimensionless \\
+\texttt{avg\_period\_conf} & Mean periodicity strength & dimensionless \\
+\bottomrule
+\end{tabular}
+\caption{Aggregated output variables from movement feature extraction (per participant).}
+\label{tab:agg_output_variables}
+\end{table}
+
+\section{References}
+
+\begin{itemize}
+    \item Burger, B., Thompson, M. R., Luck, G., Saarikallio, S., \& Toiviainen, P. (2013). Influences of rhythm-and timbre-related musical features on characteristics of music-induced movement. \textit{Frontiers in Psychology}, 4, 183.
+    \item Toiviainen, P., Luck, G., \& Thompson, M. R. (2010). Embodied meter: Hierarchical eigenmodes in music-induced movement. \textit{Music Perception}, 28(1), 59--70.
+    \item Kuramoto, Y. (1984). \textit{Chemical Oscillations, Waves, and Turbulence}. Springer-Verlag.
+    \item Eerola, T., Luck, G., \& Toiviainen, P. (2006). An investigation of pre-schoolers' corporeal synchronization with music. In \textit{Proceedings of the 9th International Conference on Music Perception and Cognition} (pp. 472--476).
+\end{itemize}
+
+\section*{Implementation Notes}
+
+\begin{itemize}
+    \item All accelerometer data is resampled to 100 Hz before analysis
+    \item Beat times from annotation files are converted from seconds to milliseconds ($\times 1000$)
+    \item Analyses are performed separately for each tempo segment within a trial
+    \item Three tempo segments are expected per non-silence trial (corresponding to tempo changes)
+    \item Phase consistency requires at least 10 seconds of data for reliable estimation
+    \item The first principal component is used for tempo-related analyses to reduce dimensionality while preserving dominant movement patterns
+\end{itemize}
+
+\end{document}

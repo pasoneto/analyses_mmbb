@@ -1,4 +1,4 @@
-addpath('/Users/pdealcan/Documents/code/mmbb/analyses/tap/utils/')
+addpath('/Users/pdealcan/Documents/code/mmbb/processing/processing_pipeline/feature_extraction/tap/utils/')
 
 folder = '/Users/pdealcan/Documents/data/processed/tap_sliced/'
 files = dir(fullfile(folder, '*.csv'));
@@ -111,5 +111,5 @@ for k = 1:length(files)
 end
 
 dataList = vertcat(dataList{:});
-writetable(dataList, '/Users/pdealcan/Documents/data/processed/final_features/tap.csv')
+writetable(dataList, '/Users/pdealcan/Documents/data/processed/stage2/tap_metrics.csv')
 

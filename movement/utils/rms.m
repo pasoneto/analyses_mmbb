@@ -1,5 +1,5 @@
-function r = rms(accel)
-   accel = accel(:,2); %Remove time
-   rowNorms = vecnorm(accel, 2, 2);   % 2-norm (Euclidean) of each row, Nx1 vector
-   r = sqrt(mean(rowNorms.^2));  % RMS of the row norms
+function r = rms(v)
+   % Compute RMS of a vector or matrix of norms
+   v = v(:);
+   r = sqrt(mean(v.^2));
 end

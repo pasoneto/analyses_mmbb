@@ -70,9 +70,20 @@ conf = (
       .reset_index(name="avg_period_conf")
 )
 
+#Phase offset (asynchrony)
+#Mean absolute Kuramoto phase angle (angc, radians) on trials with songs.
+#Lower = taps closer in phase to the beat (better alignment).
+offset = df[(df["sub_item"] == "angc") & (df["stimName"] != "silence")].copy()
+offset["score"] = offset["score"].abs()
+offset = (
+    offset.groupby(["userID", "studyID", "startDateJATOS"])["score"]
+      .mean()
+      .reset_index(name="avg_offset")
+)
+
 #Bind everything together
-all_metrics = [bpm, var, drift, phase, conf]
-metric_names = ["tempo_accuracy", "avg_variability", "avg_drift", "avg_phase_sync", "avg_period_conf"]
+all_metrics = [bpm, var, drift, phase, conf, offset]
+metric_names = ["tempo_accuracy", "avg_variability", "avg_drift", "avg_phase_sync", "avg_period_conf", "avg_offset"]
 for k, n in zip(all_metrics, metric_names):
     k.rename(columns={n :"score"}, inplace=True)
     k["sub_item"] = n
@@ -81,6 +92,7 @@ df = pd.concat(all_metrics)
 df["questionnaire"] = "rhythm"
 df.to_csv("/Users/pdealcan/Documents/data/processed/final_features/tap.csv")
 
+print("Finished calculating scores for tap")
 #itic CHECK
 #varc CHECK
 #driftc CHECK

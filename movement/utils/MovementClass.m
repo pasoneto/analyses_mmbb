@@ -68,11 +68,15 @@ classdef MovementClass
 	end
 
 	%RMS
+	%accelUpsampled is [t, x, y, z] with time in MILLISECONDS in column 1.
+	%Strip it before taking the norm - otherwise time (0..30000) swamps the
+	%acceleration (~+-0.2) and rms just returns duration/sqrt(3).
+	%computeFirstPCA and effectiveDimensionality already do this.
 	function rmsOut = runRMS(obj)
 	    if iscell(obj.accelUpsampled)
-		rmsOut = cellfun(@(x) rms(x), obj.accelUpsampled, 'UniformOutput', false);
+		rmsOut = cellfun(@(x) rms(vecnorm(x(:, 2:end), 2, 2)), obj.accelUpsampled, 'UniformOutput', false);
 	    else
-		rmsOut = [rms(obj.accelUpsampled), NaN, NaN];
+		rmsOut = rms(vecnorm(obj.accelUpsampled(:, 2:end), 2, 2));
 	    end
 	end
 
@@ -128,5 +132,24 @@ classdef MovementClass
 		result_vl = [NaN, NaN, NaN];
 	    end
 	end
+
+	%Tempo error
+	function acc = tempoError(obj)
+	    est = obj.period();
+
+	    function err = computeErr(e, t)
+		candidates = [e(1), e(1)*2, e(1)/2];
+		err = min(abs(candidates - t) ./ t);
+	    end
+
+	    if iscell(est)
+		acc = cellfun(@(e, t) computeErr(e, t), ...
+			      est, num2cell(obj.bpms(:))', ...
+			      'UniformOutput', false);
+	    else
+		acc = computeErr(est, obj.bpms(1));
+	    end
+	end
+
     end
 end

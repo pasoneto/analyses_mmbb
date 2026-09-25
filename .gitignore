@@ -1,0 +1,7 @@
+.DS_Store
+# Generated per-participant feature tables (contain userIDs)
+movement/utils/temp/
+tap/utils/temp/
+# JATOS study exports (participant recordings)
+*.zip
+__pycache__/

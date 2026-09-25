@@ -24,7 +24,7 @@ df_simple = pd.melt(df, id_vars=id_vars,
                     var_name='feature', value_name='value')
 
 # Extract numeric index for simple features
-df_simple['bpm_segment'] = df_simple['feature'].str.extract('_(\d+)$').astype(int)
+df_simple['bpm_segment'] = df_simple['feature'].str.extract('_(\d+)$').astype(float)
 df_simple['feature'] = df_simple['feature'].str.replace(r'_\d+$', '', regex=True)
 df_simple['metric_level'] = None  # no second index for simple features
 
@@ -68,3 +68,5 @@ bpm_info = bpm_info[["userID", "studyID", "stimulus", "startDateJATOS", "bpm_seg
 df_long = pd.merge(df_long, bpm_info, on=["userID", "studyID", "stimulus", "startDateJATOS", "bpm_segment"], how="left")
 
 df_long.to_csv("/Users/pdealcan/Documents/data/processed/stage2/movement_features.csv")
+
+print("Finished merging features for movement")

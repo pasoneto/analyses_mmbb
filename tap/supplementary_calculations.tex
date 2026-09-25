@@ -1,0 +1,263 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{natbib}
+
+\title{Supplementary Material: Tap Feature Extraction Calculations}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Overview}
+
+This document describes the computational methods used to extract sensorimotor synchronization features from finger-tapping data. The analysis pipeline processes tapping data collected during rhythmic stimuli (musical excerpts or metronome sequences) and self-paced (silence) conditions.
+
+\section{Data Preprocessing}
+
+\subsection{Tempo-Based Segmentation}
+
+For stimuli containing tempo changes, tapping data is segmented into distinct windows based on the timing of tempo transitions. Given a set of taps $T = \{t_1, t_2, \ldots, t_n\}$ and tempo change points $C = \{c_1, c_2, \ldots, c_m\}$, the data is partitioned into $m + 1$ windows:
+
+\begin{equation}
+W_1 = \{t \in T : t \leq c_1\}
+\end{equation}
+
+\begin{equation}
+W_i = \{t \in T : c_{i-1} < t \leq c_i\} \quad \text{for } i = 2, \ldots, m
+\end{equation}
+
+\begin{equation}
+W_{m+1} = \{t \in T : t > c_m\}
+\end{equation}
+
+\subsection{Removal of Initial Taps}
+
+To account for entrainment effects at the beginning of each segment, the first $n$ beats (default: $n = 3$) are excluded from analysis. Specifically, all taps occurring at or before the timestamp of the $n$-th beat are removed:
+
+\begin{equation}
+T_{\text{filtered}} = \{t \in T : t > \text{beatTime}_n\}
+\end{equation}
+
+\subsection{Outlier Removal}
+
+Inter-tap intervals (ITIs) are filtered using the Interquartile Range (IQR) method before computing certain metrics. Given a dataset $X$:
+
+\begin{equation}
+Q_1 = P_{25}(X), \quad Q_3 = P_{75}(X)
+\end{equation}
+
+\begin{equation}
+\text{IQR} = Q_3 - Q_1
+\end{equation}
+
+\begin{equation}
+X_{\text{filtered}} = \{x \in X : Q_1 - 1.5 \cdot \text{IQR} \leq x \leq Q_3 + 1.5 \cdot \text{IQR}\}
+\end{equation}
+
+\section{Feature Calculations}
+
+\subsection{Inter-Tap Interval (ITI)}
+
+The inter-tap interval represents the typical time interval between consecutive taps, computed as the median of successive tap differences.
+
+\paragraph{Definition:}
+Given a sequence of tap times $T = \{t_1, t_2, \ldots, t_n\}$, the inter-tap intervals are:
+
+\begin{equation}
+\Delta t_i = t_{i+1} - t_i \quad \text{for } i = 1, 2, \ldots, n-1
+\end{equation}
+
+The ITI is then:
+
+\begin{equation}
+\text{ITI} = \text{median}(\Delta t_1, \Delta t_2, \ldots, \Delta t_{n-1})
+\end{equation}
+
+\paragraph{Units:} milliseconds (ms)
+
+\subsection{Variability}
+
+Variability quantifies the consistency of tapping performance, normalized by the participant's tapping rate. This measure captures the spread of inter-tap intervals relative to the central tendency.
+
+\paragraph{Definition:}
+After outlier removal from the inter-tap intervals $\Delta T$:
+
+\begin{equation}
+\text{Variability} = \frac{P_{90}(\Delta T) - P_{10}(\Delta T)}{\text{median}(\Delta T)}
+\end{equation}
+
+where $P_{10}$ and $P_{90}$ denote the 10th and 90th percentiles, respectively.
+
+\paragraph{Interpretation:} Lower values indicate more consistent tapping; higher values indicate greater variability. The normalization by median ITI allows comparison across different tempi.
+
+\paragraph{Units:} dimensionless ratio
+
+\subsection{Drift}
+
+Drift measures the systematic change in tapping tempo over the course of a trial. It is computed as the slope of a linear regression of inter-tap intervals against their ordinal position.
+
+\paragraph{Definition:}
+Given inter-tap intervals $\Delta t_1, \Delta t_2, \ldots, \Delta t_{n-1}$ and their indices $i = 1, 2, \ldots, n-1$, a linear model is fitted:
+
+\begin{equation}
+\Delta t_i = \beta_0 + \beta_1 \cdot i + \epsilon_i
+\end{equation}
+
+The drift coefficient is:
+
+\begin{equation}
+\text{Drift} = \beta_1
+\end{equation}
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item $\beta_1 > 0$: Participant is slowing down (increasing ITI over time)
+    \item $\beta_1 < 0$: Participant is speeding up (decreasing ITI over time)
+    \item $\beta_1 \approx 0$: Stable tempo maintenance
+\end{itemize}
+
+\paragraph{Units:} ms/tap
+
+\subsection{Kuramoto Order Parameter and Phase}
+
+The Kuramoto model is used to assess the synchronization between the participant's tapping and the stimulus beat structure, adapted for circular/phase-based analysis.
+
+\subsubsection{Metric Level Determination}
+
+Before computing the Kuramoto metrics, the participant's performed tempo is matched to the closest metric level (half, original, or double the stimulus tempo).
+
+Given the stimulus tempo $\text{BPM}_{\text{stim}}$, the possible metric levels are:
+
+\begin{equation}
+\text{BPM}_{\text{candidates}} = \left\{\frac{\text{BPM}_{\text{stim}}}{2}, \text{BPM}_{\text{stim}}, 2 \cdot \text{BPM}_{\text{stim}}\right\}
+\end{equation}
+
+The participant's performed tempo is computed from their median ITI:
+
+\begin{equation}
+\text{BPM}_{\text{performed}} = \frac{60000}{\text{ITI}}
+\end{equation}
+
+The closest metric level is selected by minimizing the absolute difference:
+
+\begin{equation}
+\text{BPM}_{\text{matched}} = \underset{\text{BPM} \in \text{BPM}_{\text{candidates}}}{\arg\min} |\text{BPM} - \text{BPM}_{\text{performed}}|
+\end{equation}
+
+\subsubsection{Confidence Metric}
+
+The confidence in the metric level assignment is computed based on the relative distance to the closest and second-closest candidates:
+
+\begin{equation}
+\text{Confidence} = 1 - \frac{d_1}{d_2}
+\end{equation}
+
+where $d_1$ and $d_2$ are the distances to the closest and second-closest metric levels, respectively.
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item Values close to 1 indicate high confidence (performed tempo is clearly closest to one metric level)
+    \item Values close to 0 indicate low confidence (performed tempo is ambiguous between metric levels)
+\end{itemize}
+
+\subsubsection{Order Parameter (Synchronization Strength)}
+
+The Kuramoto order parameter quantifies the overall synchronization between taps and the reference beat period.
+
+\paragraph{Definition:}
+Given tap times $T = \{t_1, t_2, \ldots, t_N\}$ and the inter-beat interval $\text{IBI} = 60 / \text{BPM}_{\text{matched}}$ (in seconds), the complex order parameter is:
+
+\begin{equation}
+R = \frac{1}{N} \sum_{k=1}^{N} e^{i \cdot 2\pi \cdot t_k / \text{IBI}}
+\end{equation}
+
+The order parameter (synchronization strength) is:
+
+\begin{equation}
+r = |R|
+\end{equation}
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item $r = 1$: Perfect synchronization (all taps occur at the same phase relative to the beat)
+    \item $r = 0$: No synchronization (taps are uniformly distributed across phases)
+    \item Typical values: $0.7 < r < 1$ indicates good synchronization
+\end{itemize}
+
+\paragraph{Units:} dimensionless, range $[0, 1]$
+
+\subsubsection{Phase Angle (Asynchrony)}
+
+The mean phase angle indicates the average temporal relationship between taps and beats.
+
+\paragraph{Definition:}
+
+\begin{equation}
+\phi = \arg(R)
+\end{equation}
+
+\paragraph{Interpretation:}
+\begin{itemize}
+    \item $\phi = 0$: Taps occur precisely on the beat
+    \item $\phi > 0$: Taps tend to lag behind the beat
+    \item $\phi < 0$: Taps tend to anticipate the beat (typical in human synchronization)
+\end{itemize}
+
+\paragraph{Units:} radians, range $[-\pi, \pi]$
+
+\section{Special Handling for Self-Paced Conditions}
+
+For self-paced (silence) conditions where no external stimulus is present:
+
+\begin{itemize}
+    \item \textbf{ITI, Variability, and Drift} are computed directly from the tap sequence without segmentation
+    \item \textbf{Kuramoto metrics} (order parameter, phase angle) are not computed (set to NaN)
+    \item \textbf{Metric level identification} is not applicable (set to NaN)
+\end{itemize}
+
+\section{Output Variables}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Variable} & \textbf{Description} & \textbf{Units} \\
+\midrule
+\texttt{itic} & Median inter-tap interval & ms \\
+\texttt{varc} & Normalized variability & dimensionless \\
+\texttt{driftc} & Tempo drift coefficient & ms/tap \\
+\texttt{ordc} & Kuramoto order parameter & dimensionless [0,1] \\
+\texttt{angc} & Kuramoto phase angle & radians \\
+\texttt{metric\_levelc} & Identified metric level & categorical (half/original/double) \\
+\texttt{bpmc} & BPM at matched metric level & beats per minute \\
+\texttt{confidencec} & Confidence in metric level assignment & dimensionless [0,1] \\
+\bottomrule
+\end{tabular}
+\caption{Output variables from tap feature extraction.}
+\label{tab:output_variables}
+\end{table}
+
+\section{References}
+
+\begin{itemize}
+    \item Kuramoto, Y. (1984). \textit{Chemical Oscillations, Waves, and Turbulence}. Springer-Verlag.
+    \item Repp, B. H. (2005). Sensorimotor synchronization: A review of the tapping literature. \textit{Psychonomic Bulletin \& Review}, 12(6), 969--992.
+    \item Repp, B. H., \& Su, Y. H. (2013). Sensorimotor synchronization: A review of recent research (2006--2012). \textit{Psychonomic Bulletin \& Review}, 20(3), 403--452.
+\end{itemize}
+
+\section*{Implementation Notes}
+
+\begin{itemize}
+    \item All tap times are processed in milliseconds
+    \item Beat times from annotation files are converted from seconds to milliseconds ($\times 1000$)
+    \item Analyses are performed separately for each tempo segment within a trial
+    \item The default number of initial beats removed is 3
+\end{itemize}
+
+\end{document}

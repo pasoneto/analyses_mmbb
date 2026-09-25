@@ -1,4 +1,4 @@
-addpath('/Users/pdealcan/Documents/code/mmbb/analyses/movement/utils/')
+addpath('/Users/pdealcan/Documents/code/mmbb/processing/processing_pipeline/feature_extraction/movement/utils/')
 
 warnID = 'MATLAB:table:ModifiedAndSavedVarnames';
 warning('off', warnID);
